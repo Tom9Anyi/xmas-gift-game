@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ซ้อนของขวัญ 20 ปี anyi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* ===== ปรับค่าเกมตรงนี้ ===== */
+const CONFIG = {
+  sheetUrl: 'https://script.google.com/macros/s/AKfycbymCRkHpX0Cv4Zmy4gGxtxMkS2_kQjSu9Z4uc9BWG7FBedlKrYB1PjKoY2PsF1j_aoT/exec',        // วางลิงก์ Web app ของ Google Sheet ตรงนี้ (ลงท้าย /exec) ถ้าว่างไว้ = โหมดทดลองในเครื่อง
+  closeAt: '2026-12-25T18:30:00+07:00', // ถึงเวลานี้รอบที่เล่นค้างอยู่จบเอง เริ่มเล่นและส่งรูปไม่ได้ (แก้ CLOSE_AT ในสคริปต์ชีตด้วย)
+  closeText: 'เล่นได้ถึง 25 ธ.ค. 18.30 น. จับรางวัล 19.00 น.',
+  names: ['เขม', 'เบล', 'บอส', 'แจม', 'พลอย', 'ยุ', 'ซาร่า', 'พี', 'กุ๊กไก่', 'กรี', 'นุช', 'ก้อย', 'คิว', 'สมาย',
+    'ไบร์ท', 'ต้อม', 'ทอย', 'แพร', 'มุก', 'สึ', 'แบม', 'นัท', 'เนส', 'โอม', 'นิค', 'เพชร', 'เอก'], // ต้องตรงกับ NAMES ในสคริปต์ชีต
+  exclude: ['ต้อม'],   // ขึ้นตารางตามคะแนน แต่ไม่นับรางวัล
+  photoSlots: 5,       // จำนวนสัตว์ในแมพ ตัวละ 1 สิทธิ์ (ต้องตรงกับ ANIMALS ในสคริปต์ชีต)
+  ticketFloor: 20,     // ถึงชั้นนี้ได้ 1 สิทธิ์ต่อรอบ
+  gameMax: 5,          // สิทธิ์จากเกมสูงสุดต่อคน
+  rankBonus: [3, 2, 1],// สิทธิ์เพิ่มของอันดับ 1 2 3
+  floorPoint: 10,      // คะแนนต่อชั้น
+  perfectPoint: 5,     // โบนัสเมื่อวางเป๊ะ
+  boxWidth: 190,       // ความกว้างกล่องแรก
+  perfectPx: 6,        // คลาดได้ไม่เกินเท่านี้ยังนับว่าเป๊ะ
+  growEvery: 3,        // เป๊ะติดกันครบเท่านี้ กล่องเริ่มกว้างคืน
+  growPx: 8,           // กว้างคืนครั้งละเท่าไร
+  speedStart: 125,     // ความเร็วชั้นแรก (หน่วยต่อวินาที)
+  speedRamp: 150,      // เร็วขึ้นช่วงต้นรวมเท่าไร
+  speedRampFloors: 45, // ยิ่งมากยิ่งเร่งช้า
+  speedPerFloor: 0.7   // เร็วขึ้นทุกชั้นไม่มีเพดาน
+};
+</script>
+<style>
+:root{color-scheme:dark;--pine:#12352D;--pine2:#1B4A3E;--line:#2F6A5B;--cream:#FBF3E2;--ink:#17302A;--red:#B4283A;--orange:#F07F2E;--gold:#FFD98A;--mute:#B3CDC3;--ok:#8FE3BB;--bad:#FFA9B2}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--pine);color:var(--cream);font:500 16px/1.6 Prompt,"Leelawadee UI",Tahoma,sans-serif}
+button,input{font:inherit;color:inherit}button{border:0;cursor:pointer;background:none}
+button:focus-visible,input:focus-visible,.drop:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.45}
+#demo{background:var(--gold);color:var(--ink);text-align:center;padding:6px 16px;font-size:14px}
+main{max-width:960px;margin:auto;padding:max(20px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+/* หัวเรื่อง: ป้ายของขวัญผูกริบบิ้น */
+.tag{position:relative;background:var(--cream);color:var(--ink);border-radius:18px;padding:26px 20px 22px;text-align:center;overflow:hidden}
+.tag::before{content:"";position:absolute;inset:0 0 auto;height:10px;background:repeating-linear-gradient(120deg,var(--red) 0 16px,#fff 16px 32px)}
+.tag h1{font-size:clamp(32px,8.6vw,50px);line-height:1.35;font-weight:700;color:var(--red)}
+.tag p{font-weight:600}
+.cols{display:grid;gap:16px;margin-top:16px}
+.cols>div{display:grid;gap:16px;align-content:start;min-width:0}
+.panel{background:var(--pine2);border-radius:18px;padding:18px}
+.btn{display:block;width:100%;min-height:56px;border-radius:14px;background:var(--orange);color:#2A1003;font-size:20px;font-weight:700;padding:8px 16px}
+.btn:active{transform:translateY(2px)}.btn:disabled{opacity:.45;cursor:default;transform:none}
+.btn.alt{background:transparent;color:var(--cream);border:2px solid var(--line);font-size:17px;font-weight:600}
+.link{min-height:44px;color:var(--gold);text-decoration:underline;text-underline-offset:4px;padding:0 4px}
+/* เลือกชื่อ */
+#name{width:100%;padding:12px 16px;border-radius:12px;border:2px solid var(--line);background:var(--pine);font-size:18px}
+#names{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;max-height:216px;overflow:auto;padding:4px}
+#names button{background:var(--pine);border:2px solid var(--line);border-radius:99px;padding:6px 16px;min-height:44px}
+#names button:hover{border-color:var(--gold)}
+#me{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}#me b{font-size:26px;line-height:1.4}
+#none{color:var(--mute);margin-top:12px}
+/* สิทธิ์ */
+.tix{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px}.tix strong{font-size:34px;line-height:1.3;color:var(--gold)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.row span:last-child{white-space:nowrap;color:var(--mute)}
+/* สัตว์ */
+#animals{list-style:none;margin:10px 0 0;padding:0}
+#animals li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+#animals div{flex:1;min-width:0}#animals small{display:block;color:var(--mute)}#animals small.ok{color:var(--ok)}#animals small.bad{color:var(--bad)}
+#animals button{flex:none;min-height:44px;padding:6px 16px;border-radius:12px;background:var(--cream);color:var(--ink);font-weight:600}
+#animals button.again{background:transparent;color:var(--cream);border:2px solid var(--line)}
+/* อันดับ */
+.board{list-style:none;margin:10px 0 0;padding:0;font-variant-numeric:tabular-nums}
+.board li{display:flex;align-items:baseline;gap:12px;padding:8px 10px;border-top:1px solid var(--line)}
+.board i{flex:none;width:26px;text-align:right;font-style:normal;font-weight:700;color:var(--gold)}
+.board b{flex:1;font-weight:600}.board small{font-weight:500;font-size:13px;opacity:.75;white-space:nowrap}.board em{font-style:normal;font-size:14px;color:var(--gold)}
+.board span{color:var(--mute);font-size:14px}.board strong{min-width:52px;text-align:right}
+.board li.mine{background:var(--cream);color:var(--ink);border-radius:10px}.board li.mine :is(i,em,span){color:var(--red)}
+.muted{color:var(--mute)}
+.prizes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;text-align:center;font-size:14px;line-height:1.5}
+.prizes img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#0C2720;margin-bottom:6px}
+.prizes img.whole{object-fit:contain}.prizes b{display:block;color:var(--gold);font-size:16px}
+/* เล่น */
+#play{position:fixed;inset:0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;background:var(--pine)}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:max(16px,env(safe-area-inset-top)) 0 auto;text-align:center;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+#hud b{display:block;font-size:64px;line-height:1.2;font-variant-numeric:tabular-nums}
+#toast{font-size:22px;font-weight:700;color:var(--gold);min-height:36px}
+#hint{position:absolute;inset:auto 0 max(28px,env(safe-area-inset-bottom));text-align:center;font-size:18px;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+#mute{position:absolute;z-index:5;top:max(14px,env(safe-area-inset-top));right:14px;width:44px;height:44px;padding:10px;border-radius:50%;background:rgba(10,33,28,.7);color:var(--cream)}
+#mute svg{display:block}
+#end{max-width:460px;margin:auto}
+.final{text-align:center;padding:8px 0 16px}.final strong{display:block;font-size:80px;line-height:1.2;color:var(--gold);font-variant-numeric:tabular-nums}
+.final p{font-size:18px}#sync{min-height:28px;font-weight:600}#sync.good{color:var(--ok)}#sync.bad{color:var(--bad)}
+.stack{display:grid;gap:12px}
+/* ส่งรูป */
+dialog{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:18px;padding:20px;background:var(--pine2);color:var(--cream);overflow:auto}
+dialog::backdrop{background:rgba(5,18,15,.8)}
+.drop{display:grid;place-content:center;min-height:220px;margin:14px 0;border:2px dashed var(--mute);border-radius:14px;text-align:center;padding:14px;color:var(--mute)}
+.drop img{display:block;max-width:100%;max-height:300px;border-radius:8px}
+#pMsg{min-height:26px;color:var(--bad);margin:8px 0 0}
+@media (min-width:800px){.cols{grid-template-columns:1fr 1fr}}
+@media (max-height:560px){#hud b{font-size:44px}}
+</style>
+</head>
+<body>
+<div id="demo" hidden>โหมดทดลอง: คะแนนและรูปเก็บในเครื่องนี้เท่านั้น ยังไม่ส่งเข้าชีต</div>
+<button id="mute"></button>
+
+<main id="home">
+  <header class="tag"><h1>ซ้อนของขวัญ 20 ปี</h1><p id="close"></p></header>
+  <div class="cols">
+    <div>
+      <section class="panel" id="winBox" hidden><h2>ผู้ได้รางวัล</h2><ol class="board" id="winners"></ol></section>
+      <section class="panel" id="entry">
+        <div id="pick">
+          <label for="name"><h2>คุณคือใคร?</h2></label>
+          <input id="name" autocomplete="off" placeholder="พิมพ์ค้นหา แล้วกดเลือกชื่อ">
+          <div id="names"></div><p id="none" hidden>ไม่มีชื่อนี้ในรายชื่อ</p>
+        </div>
+        <div id="ready" hidden>
+          <div id="me"><b></b><button class="link" id="change">เปลี่ยนชื่อ</button></div>
+          <button class="btn" id="start">เริ่มเล่น</button>
+        </div>
+      </section>
+      <section class="panel" id="mine" hidden>
+        <div class="tix"><h2>สิทธิ์จับฉลากของคุณ</h2><strong id="total">0</strong></div>
+        <div class="row"><span>เล่นถึง <span class="tf"></span> ชั้น รอบละ 1 สิทธิ์</span><span id="tGame"></span></div>
+        <div class="row"><span>ถ่ายรูปกับสัตว์ ตัวละ 1 สิทธิ์</span><span id="tPhoto"></span></div>
+        <div class="row"><span>อันดับ 1–3 ตอนปิดเกม</span><span id="tBonus"></span></div>
+      </section>
+      <section class="panel" id="hunt" hidden>
+        <h2>ตามหาสัตว์ 5 ตัวในแมพ</h2>
+        <p class="muted">บางตัวพูดได้ เจอแล้วยืนข้าง ๆ กด F ให้ข้อความขึ้น แล้วถ่ายรูปมาส่ง ตัวละ 1 สิทธิ์ ส่งตัวเดิมซ้ำไม่นับ</p>
+        <ul id="animals"></ul>
+      </section>
+    </div>
+    <div>
+      <section class="panel"><h2>อันดับคะแนน</h2><ol class="board" id="board"></ol><p class="muted" id="boardMsg"></p></section>
+      <section class="panel">
+        <h2>จับฉลาก 11 รางวัล</h2>
+        <div class="prizes">
+          <div><img src="prize-starbucks.jpg" alt="" class="whole"><b>8 รางวัล</b>บัตร Starbucks 500 บาท</div>
+          <div><img src="prize-mug.jpg" alt=""><b>2 รางวัล</b>แก้วคู่ xmas</div>
+          <div><img src="prize-gift.jpg" alt=""><b>1 รางวัล</b>กล่องของขวัญปริศนา</div>
+        </div>
+        <p class="muted" style="margin-top:12px">ยิ่งมีหลายสิทธิ์ยิ่งมีโอกาส ใครได้รางวัลแล้วจะไม่ถูกจับซ้ำ</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="play" hidden><canvas id="cv"></canvas><div id="hud"><b id="floor">0</b><div id="toast" role="status"></div></div><div id="hint">แตะจอหรือกด Space ให้กล่องหล่นตรงกัน</div></div>
+
+<main id="end" hidden>
+  <div class="final"><p id="eWho"></p><strong id="eScore"></strong><p id="eInfo"></p><p id="sync" role="status"></p></div>
+  <div class="stack">
+    <button class="btn alt" id="retry" hidden>ส่งคะแนนอีกครั้ง</button>
+    <button class="btn" id="again">เล่นอีกครั้ง</button>
+    <button class="btn alt" id="back">กลับหน้าแรก</button>
+    <section class="panel"><h2>อันดับคะแนน</h2><ol class="board" id="board2"></ol></section>
+  </div>
+</main>
+
+<dialog id="photo" aria-labelledby="pTitle">
+  <h2 id="pTitle"></h2>
+  <p>ในรูปต้องเห็นครบ 3 อย่าง: ข้อความ ตัวสัตว์ และอวตาร์ของคุณ</p>
+  <div class="drop" id="drop" tabindex="0">บนคอม: กด Win+Shift+S ครอบภาพ<br>แล้วกด Ctrl+V ที่นี่</div>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div class="stack">
+    <button class="btn alt" id="choose">ถ่ายรูปหรือเลือกรูป</button>
+    <button class="btn" id="send" disabled>ส่งรูป</button>
+    <button class="link" id="pClose">ปิด</button>
+  </div>
+  <p id="pMsg" role="alert"></p>
+</dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const el = (tag, text, cls) => { const x = document.createElement(tag); if (text !== undefined) x.textContent = text; if (cls) x.className = cls; return x; };
+const store = {
+  get: k => { try { return localStorage.getItem('xmas_' + k) } catch (e) { return null } },
+  set: (k, v) => { try { localStorage.setItem('xmas_' + k, v) } catch (e) {} }
+};
+const parse = (s, d) => { try { return JSON.parse(s) || d } catch (e) { return d } };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+const SLOTS = [...Array(CONFIG.photoSlots).keys()];
+const DEMO = !CONFIG.sheetUrl;
+let me = CONFIG.names.includes(store.get('name')) ? store.get('name') : '';
+let state = null, G = null, raf = 0;
+
+/* ---------- เสียง ---------- */
+let muted = store.get('mute') === '1', audio;
+function tone(freq, dur = .16, delay = 0, vol = .15) {
+  if (muted) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + delay;
+    o.type = 'triangle'; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+const tune = (notes, beat) => { let d = 0; for (const [f, n] of notes) { tone(f, beat * n * 1.4, d); d += beat * n; } };
+const SCALE = [523, 587, 659, 698, 784, 880, 988, 1047];
+const SOUND = {
+  place: () => tone(196, .12),
+  perfect: n => { const f = SCALE[Math.min(n - 1, 7)]; tone(f, .22); tone(f * 1.5, .22, .05, .07); },
+  party: () => tune([[523, 1], [659, 1], [784, 1], [1047, 3]], .1),
+  // ท่อนฮุก Jingle Bells
+  end: () => tune([[659, 1], [659, 1], [659, 2], [659, 1], [659, 1], [659, 2], [659, 1], [784, 1], [523, 1.5], [587, .5], [659, 3]], .15)
+};
+function drawMute() {
+  $('mute').setAttribute('aria-label', muted ? 'เปิดเสียง' : 'ปิดเสียง');
+  $('mute').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" d="M11 5 6 9H3v6h3l5 4z"/>' +
+    (muted ? '<path d="m16 9 6 6m0-6-6 6"/>' : '<path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>') + '</svg>';
+}
+$('mute').onclick = () => { muted = !muted; store.set('mute', muted ? '1' : '0'); if (muted && audio) { audio.close(); audio = null; } drawMute(); $('mute').blur(); };
+drawMute();
+
+/* ---------- ติดต่อชีต ---------- */
+const isClosed = () => Date.now() >= Date.parse(CONFIG.closeAt);
+
+async function api(item) {
+  if (DEMO) return demoApi(item);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), item && item.type === 'photo' ? 60000 : 30000);
+  try {
+    // ส่งเป็นข้อความธรรมดา เพราะ Apps Script ไม่รองรับ CORS preflight
+    return await (await fetch(CONFIG.sheetUrl, item ? { method: 'POST', body: JSON.stringify(item), signal: ctl.signal } : { signal: ctl.signal })).json();
+  } finally { clearTimeout(timer); }
+}
+/* คนส่งพร้อมกันเยอะ ชีตอาจรับไม่ทัน จึงลองใหม่เองสูงสุด 3 ครั้ง */
+async function post(item) {
+  for (let n = 1; ; n++) {
+    try {
+      const r = await api(item);
+      if (r.ok) { state = r; render(); return r; }
+      if (r.closed || r.invalid) return r;
+      throw new Error(r.error);
+    } catch (e) { if (n >= 3) throw e; await wait(1500 * n + Math.random() * 2000); }
+  }
+}
+let loading = false;
+async function refresh() {
+  if (loading) return;
+  loading = true;
+  try { const r = await api(); if (r.ok) { state = r; render(); } } catch (e) {}
+  loading = false;
+}
+
+/* โหมดทดลอง: นับแบบเดียวกับสคริปต์ชีต แต่เก็บในเครื่อง */
+function demoApi(item) {
+  const db = parse(store.get('demo'), { runs: [], photos: {} });
+  if (item && item.type === 'score') db.runs.push({ name: item.name, score: item.score, floors: item.floors });
+  if (item && item.type === 'photo') db.photos[item.name + item.animal] = 'รอตรวจ';
+  if (item) store.set('demo', JSON.stringify(db));
+  const players = CONFIG.names.map(name => {
+    const runs = db.runs.filter(r => r.name === name), best = runs.reduce((a, r) => r.score > a.score ? r : a, { score: 0, floors: 0 });
+    return { name, score: best.score, floors: best.floors, rank: 0, bonus: 0, excluded: CONFIG.exclude.includes(name),
+      game: Math.min(CONFIG.gameMax, runs.filter(r => r.floors >= CONFIG.ticketFloor).length),
+      photos: SLOTS.map(i => db.photos[name + (i + 1)] || '') };
+  });
+  players.sort((a, b) => b.score - a.score);
+  players.filter(p => p.score && !p.excluded).forEach((p, i) => { p.rank = i + 1; p.bonus = CONFIG.rankBonus[i] || 0; });
+  players.forEach(p => p.total = p.game + p.photos.filter(Boolean).length + p.bonus);
+  return { ok: true, closed: false, players, winners: [] };
+}
+
+/* ---------- หน้าจอ ---------- */
+const mine = () => state && state.players.find(p => p.name === me);
+
+function show(id) {
+  for (const s of ['home', 'play', 'end']) $(s).hidden = s !== id;
+  scrollTo(0, 0);
+}
+
+function fillBoard(ol, limit) {
+  // คนที่ไม่นับรางวัลแทรกตามคะแนน โดยไม่กินเลขอันดับ
+  const list = state ? state.players.filter(p => p.score > 0) : [], above = i => list.slice(0, i).filter(q => q.rank).length;
+  const top = list.filter((p, i) => above(i) < limit), self = list.find(p => p.name === me);
+  if (self && !top.includes(self)) top.push(self);
+  ol.replaceChildren(...top.map(p => {
+    const li = el('li', undefined, p.name === me ? 'mine' : '');
+    const who = el('b', p.name); if (p.excluded) who.append(' ', el('small', '(ไม่ได้รางวัล)'));
+    li.append(el('i', p.rank || '–'), who);
+    if (p.bonus) li.append(el('em', `+${p.bonus} สิทธิ์`));
+    li.append(el('span', `${p.floors} ชั้น`), el('strong', p.score));
+    return li;
+  }));
+  return list.length;
+}
+
+function render() {
+  const closed = isClosed(), p = mine(), winners = state && state.winners || [];
+  $('close').textContent = closed ? (winners.length ? 'ประกาศผู้ได้รางวัลแล้ว' : 'ปิดเล่นเกมแล้ว จับรางวัล 19.00 น.') : CONFIG.closeText;
+  $('entry').hidden = closed;
+  $('again').hidden = closed;
+  $('pick').hidden = !!me; $('ready').hidden = !me;
+  $('me').firstElementChild.textContent = me;
+  $('mine').hidden = $('hunt').hidden = !me;
+
+  $('winBox').hidden = !winners.length;
+  $('winners').replaceChildren(...winners.map((w, i) => { const li = el('li', undefined, w.name === me ? 'mine' : ''); li.append(el('i', i + 1), el('b', w.name), el('span', w.prize)); return li; }));
+
+  const n = fillBoard($('board'), 10); fillBoard($('board2'), 5);
+  $('boardMsg').textContent = !state ? 'กำลังโหลดอันดับ...' : n ? '' : 'ยังไม่มีใครเล่น มาเป็นคนแรกกัน';
+
+  if (me) {
+    const ph = p ? p.photos : SLOTS.map(() => '');
+    $('total').textContent = p ? p.total : '–';
+    $('tGame').textContent = `${p ? p.game : '–'} / ${CONFIG.gameMax}`;
+    $('tPhoto').textContent = `${p ? ph.filter(s => s && !s.startsWith('ไม่ผ่าน')).length : '–'} / ${ph.length}`;
+    $('tBonus').textContent = CONFIG.exclude.includes(me) ? 'ชื่อนี้ไม่นับรางวัล' : p && p.bonus ? `+${p.bonus}` : CONFIG.rankBonus.map(b => '+' + b).join(' ');
+    $('animals').replaceChildren(...SLOTS.map(i => {
+      const li = el('li'), box = el('div', `ตัวที่ ${i + 1}`), s = ph[i];
+      if (s) box.append(el('small', s === 'ผ่าน' ? 'ตรวจแล้ว ผ่าน' : s.startsWith('ไม่ผ่าน') ? `${s} ส่งรูปใหม่ได้` : 'ได้สิทธิ์แล้ว รอตรวจรูป', s.startsWith('ไม่ผ่าน') ? 'bad' : 'ok'));
+      li.append(box);
+      if (s !== 'ผ่าน' && !closed) {
+        const b = el('button', s === 'รอตรวจ' ? 'เปลี่ยนรูป' : 'ส่งรูป', s === 'รอตรวจ' ? 'again' : '');
+        b.onclick = () => openPhoto(i + 1); li.append(b);
+      }
+      return li;
+    }));
+  }
+}
+
+function drawNames() {
+  const q = $('name').value.trim().toLowerCase(), list = CONFIG.names.filter(n => n.includes(q)).sort((a, b) => a.localeCompare(b, 'th'));
+  $('names').replaceChildren(...list.map(n => { const b = el('button', n); b.onclick = () => choose(n); return b; }));
+  $('none').hidden = list.length > 0;
+}
+function choose(n) { me = n; store.set('name', n); $('name').value = ''; render(); $('start').focus(); }
+$('name').oninput = drawNames;
+$('name').onkeydown = e => { const b = $('names').children; if (e.key === 'Enter' && b.length === 1) { e.preventDefault(); b[0].click(); } };
+$('change').onclick = () => { me = ''; drawNames(); render(); $('name').focus(); };
+
+/* ---------- ตัวเกม ---------- */
+const BOX = 34, MID = 180, SWING = 150; // หน่วยในเกม: จอกว้าง 360
+const speedAt = f => CONFIG.speedStart + CONFIG.speedRamp * (1 - Math.exp(-f / CONFIG.speedRampFloors)) + CONFIG.speedPerFloor * f;
+
+/* วางกล่อง 1 ใบ: คืนค่ากล่องที่เหลือ หรือ null ถ้าไม่ทับกันเลย */
+function drop(prev, x, combo) {
+  const dx = x - prev.x;
+  if (Math.abs(dx) <= Math.min(CONFIG.perfectPx, prev.w)) {
+    const w = combo + 1 >= CONFIG.growEvery ? Math.min(CONFIG.boxWidth, prev.w + CONFIG.growPx) : prev.w;
+    return { x: prev.x, w, perfect: true };
+  }
+  const w = prev.w - Math.abs(dx);
+  return w <= 0 ? null : { x: prev.x + dx / 2, w, perfect: false, cut: { x: prev.x + dx + Math.sign(dx) * w / 2, w: Math.abs(dx), dir: Math.sign(dx) } };
+}
+
+const COLORS = [['#B4283A', '#FBE3C0'], ['#2F8A68', '#FFD98A'], ['#F07F2E', '#FFF3DF'], ['#F3E6CD', '#B4283A'], ['#3D6F96', '#F3E6CD'], ['#7C3F72', '#FFD98A']];
+const cv = $('cv'), cx = cv.getContext('2d');
+let view = { w: 0, h: 0, k: 1 };
+function resize() {
+  const r = Math.min(devicePixelRatio || 1, 2), w = innerWidth, h = innerHeight;
+  cv.width = w * r; cv.height = h * r;
+  const k = Math.min(w / 360, h / 520);
+  view = { k: k * r, w: w / k, h: h / k };
+}
+addEventListener('resize', () => { if (G) resize(); });
+
+function start() {
+  if (isClosed()) { render(); return show('home'); }
+  if (!me) return show('home');
+  SOUND.place(); // iPhone เปิดเสียงได้เมื่อเริ่มจากการกดปุ่มเท่านั้น
+  document.activeElement && document.activeElement.blur();
+  G = { name: me, boxes: [{ x: MID, w: CONFIG.boxWidth, n: 0 }], floors: 0, score: 0, combo: 0, best: 0, cam: 0, bits: [], live: true, t0: performance.now(), last: performance.now(), lock: 0 };
+  next();
+  $('floor').textContent = 0; $('toast').textContent = ''; $('hint').hidden = false;
+  show('play'); resize();
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+}
+function next() {
+  const side = G.floors % 2 ? 1 : -1;
+  G.move = { x: MID + side * SWING, dir: -side, w: G.boxes[G.boxes.length - 1].w, n: G.floors + 1 };
+}
+function step(now) {
+  const dt = Math.min((now - G.last) / 1000, .05); G.last = now;
+  if (dt <= 0) return;
+  if (G.live) {
+    const m = G.move; m.x += m.dir * speedAt(G.floors) * dt;
+    if (m.x > MID + SWING) { m.x = 2 * (MID + SWING) - m.x; m.dir = -1; }
+    if (m.x < MID - SWING) { m.x = 2 * (MID - SWING) - m.x; m.dir = 1; }
+  }
+  const target = Math.max(0, G.floors * BOX - view.h * .3);
+  G.cam += (target - G.cam) * Math.min(1, dt * 7);
+  for (const b of G.bits) { b.vy -= 900 * dt; b.y += b.vy * dt; b.x += b.vx * dt; b.r += b.vr * dt; b.life -= dt; }
+  G.bits = G.bits.filter(b => b.life > 0);
+}
+
+let toastTimer;
+function toast(text, ms = 900) { $('toast').textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').textContent = '', ms); }
+
+function tap() {
+  const now = performance.now();
+  if (!G || !G.live || now < G.lock) return;
+  step(now);
+  const m = G.move, prev = G.boxes[G.boxes.length - 1], r = drop(prev, m.x, G.combo), y = m.n * BOX;
+  G.lock = now + 120; // กันแตะเบิ้ล
+  $('hint').hidden = true;
+  if (!r) { G.bits.push({ x: m.x, y, w: m.w, h: BOX, n: m.n, vx: m.dir * 40, vy: 0, r: 0, vr: m.dir * 1.5, life: 3 }); return over(); }
+  G.floors++; G.score += CONFIG.floorPoint;
+  G.boxes.push({ x: r.x, w: r.w, n: m.n });
+  if (G.boxes.length > 60) G.boxes.shift();
+  if (r.perfect) {
+    G.combo++; G.score += CONFIG.perfectPoint; SOUND.perfect(G.combo);
+    toast(G.combo > 1 ? `เป๊ะ! ×${G.combo}` : 'เป๊ะ!');
+    confetti(r.x, y, 6, r.w);
+  } else {
+    G.combo = 0; SOUND.place();
+    G.bits.push({ x: r.cut.x, y, w: r.cut.w, h: BOX, n: m.n, vx: r.cut.dir * 50, vy: 0, r: 0, vr: r.cut.dir * 2, life: 3 });
+  }
+  $('floor').textContent = G.floors;
+  if (G.floors === CONFIG.ticketFloor) {
+    const p = mine(), full = p && p.game >= CONFIG.gameMax;
+    toast(full ? 'ครบ 20 ปี! ไปต่อเลย' : 'ครบ 20 ปี! ได้ 1 สิทธิ์จับฉลาก', 3000);
+    SOUND.party(); confetti(r.x, y, 50, 200);
+  } else if (G.floors % 50 === 0) { toast(`${G.floors} ชั้นแล้ว!`, 1500); SOUND.party(); confetti(r.x, y, 40, 200); }
+  next();
+}
+function confetti(x, y, n, w) {
+  for (let i = 0; i < n; i++) G.bits.push({ x: x + (Math.random() - .5) * w, y: y + BOX, w: 6, h: 6, c: COLORS[i % 6][i % 2], vx: (Math.random() - .5) * 220, vy: 150 + Math.random() * 260, r: 0, vr: 8, life: 1.4 });
+}
+$('play').addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+addEventListener('keydown', e => { if (!$('play').hidden && (e.code === 'Space' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); tap(); } });
+
+function loop(now) {
+  step(now); paint();
+  if (G.live && isClosed()) over('หมดเวลาแล้ว!');
+  if (!$('play').hidden) raf = requestAnimationFrame(loop);
+}
+
+/* ---------- วาดฉาก ---------- */
+const SKY = [[36, 72, 66, 120, 74, 52], [30, 66, 84, 52, 112, 104], [58, 92, 140, 190, 138, 134], [22, 44, 84, 44, 104, 112], [13, 18, 48, 48, 38, 84]];
+const rand = i => { const s = Math.sin(i * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+function box(g, x, y, w, h, n, bow) { // x,y = กลางกล่อง ขอบล่าง (แกน y ชี้ลง)
+  const [c, rib] = COLORS[n % 6], l = x - w / 2, t = y - h;
+  g.fillStyle = c; g.fillRect(l, t, w, h);
+  g.save(); g.beginPath(); g.rect(l, t, w, h); g.clip();
+  g.globalAlpha = .16; g.fillStyle = rib;
+  if (n % 2) for (let i = -h; i < w; i += 16) { g.beginPath(); g.moveTo(l + i, y); g.lineTo(l + i + h, t); g.lineTo(l + i + h + 6, t); g.lineTo(l + i + 6, y); g.fill(); }
+  else for (let i = 8; i < w; i += 16) for (let j = 0; j < 2; j++) { g.beginPath(); g.arc(l + i + (j ? 8 : 0), t + 14 + j * 11, 2.6, 0, 7); g.fill(); }
+  g.globalAlpha = 1;
+  if (w > 14) { g.fillStyle = rib; g.fillRect(x - 5, t, 10, h); }
+  g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(l, t, w, 6);
+  g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(l, y - 3, w, 3);
+  g.restore();
+  if (bow && w > 14) {
+    g.fillStyle = rib;
+    for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * 9, t - 5, 9, 5, s * -.45, 0, 7); g.fill(); }
+    g.beginPath(); g.arc(x, t - 3, 4, 0, 7); g.fill();
+  }
+}
+function label(g, x, y, w, n) {
+  if (n < 1) return;
+  const text = n <= 20 ? `ปีที่ ${n}` : String(n), tw = n <= 20 ? 50 : 38;
+  if (w < tw + 8) return;
+  g.fillStyle = '#FBF3E2'; g.beginPath(); g.roundRect(x - tw / 2, y - 25, tw, 18, 5); g.fill();
+  g.fillStyle = '#17302A'; g.font = '600 12px Prompt, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y - 15.5);
+}
+function scenery(g, cam, W, H, left) {
+  // ฉากหลังเลื่อนช้ากว่ากล่องครึ่งหนึ่ง เปลี่ยนชุดทุก 20 ชั้น
+  const p = cam * .5, gap = 74, from = Math.floor(p / gap) - 1;
+  for (let i = from; i < from + H / gap + 3; i++) {
+    const y = H - 60 - (i * gap - p), zone = Math.max(0, Math.floor((i * gap - H * .6) / (.5 * BOX * 20))), a = rand(i), b = rand(i + 500), x = left + a * W;
+    if (i < 0) continue;
+    if (zone < 1) { // หน้าต่างออฟฟิศ
+      if (i % 3 === 1) for (const s of [-1, 1]) {
+        const wx = MID + s * 150 - 38; g.fillStyle = 'rgba(255,217,138,.13)'; g.fillRect(wx, y - 90, 76, 104);
+        g.fillStyle = 'rgba(18,53,45,.55)'; g.fillRect(wx + 36, y - 90, 4, 104); g.fillRect(wx, y - 42, 76, 4);
+      }
+    } else if (zone < 2) { // ยอดสน
+      g.fillStyle = `rgba(14,48,42,${.35 + b * .3})`;
+      for (let j = 0; j < 3; j++) { const s = 26 + j * 15; g.beginPath(); g.moveTo(x, y - 54 + j * 22); g.lineTo(x - s, y - 10 + j * 26); g.lineTo(x + s, y - 10 + j * 26); g.fill(); }
+    } else if (zone < 3) { // เมฆ
+      g.fillStyle = 'rgba(255,240,228,.22)';
+      for (let j = 0; j < 4; j++) { g.beginPath(); g.ellipse(x + j * 24 - 36, y - (j % 2) * 9, 28, 14 + b * 6, 0, 0, 7); g.fill(); }
+    } else { // ดาวและดาวเคราะห์
+      g.fillStyle = 'rgba(255,243,223,.7)';
+      for (let j = 0; j < 7; j++) { g.beginPath(); g.arc(left + rand(i * 9 + j) * W, y + rand(i * 7 + j) * gap, .7 + rand(i + j) * 1.1, 0, 7); g.fill(); }
+      if (zone > 3 && i % 6 === 0) { g.fillStyle = COLORS[i / 6 % 6][0]; g.globalAlpha = .55; g.beginPath(); g.arc(x, y, 14 + b * 18, 0, 7); g.fill(); g.strokeStyle = '#F3E6CD'; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, y, 30 + b * 24, 7, -.3, 0, 7); g.stroke(); g.globalAlpha = 1; }
+    }
+  }
+}
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+function paint() {
+  const g = cx, { w: W, h: H, k } = view, left = MID - W / 2;
+  g.setTransform(k, 0, 0, k, -left * k, 0);
+  const f = Math.min(SKY.length - 1.001, G.cam / BOX / 20), i = Math.floor(f), t = f - i, mix = j => Math.round(SKY[i][j] + (SKY[i + 1][j] - SKY[i][j]) * t);
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, `rgb(${mix(0)},${mix(1)},${mix(2)})`); sky.addColorStop(1, `rgb(${mix(3)},${mix(4)},${mix(5)})`);
+  g.fillStyle = sky; g.fillRect(left, 0, W, H);
+  scenery(g, G.cam, W, H, left);
+  if (!still) { // หิมะช้า ๆ จาง ๆ ไม่รบกวนตา
+    g.fillStyle = 'rgba(255,255,255,.28)';
+    for (let j = 0; j < 22; j++) { const s = 10 + rand(j) * 14, y = (rand(j + 50) * H + G.last / 1000 * s + G.cam * .3) % H; g.beginPath(); g.arc(left + ((rand(j + 90) * W + Math.sin(G.last / 2600 + j) * 14) % W), y, 1 + rand(j + 7) * 1.5, 0, 7); g.fill(); }
+  }
+  const Y = y => H - 60 - y + G.cam;
+  if (G.cam < 200) { g.fillStyle = '#EAF1EC'; g.fillRect(left, Y(0), W, 260); g.beginPath(); g.ellipse(MID, Y(0) + 4, 190, 14, 0, 0, 7); g.fill(); }
+  for (const b of G.boxes) {
+    const y = Y(b.n * BOX); if (y < -40 || y > H + 60) continue;
+    box(g, b.x, y, b.w, BOX, b.n, b === G.boxes[G.boxes.length - 1] && !G.live); label(g, b.x, y, b.w, b.n);
+  }
+  for (const b of G.bits) {
+    g.save(); g.translate(b.x, Y(b.y) - b.h / 2); g.rotate(b.r);
+    if (b.c) { g.globalAlpha = Math.min(1, b.life * 2); g.fillStyle = b.c; g.fillRect(-3, -3, 6, 6); } else box(g, 0, b.h / 2, b.w, b.h, b.n);
+    g.restore();
+  }
+  if (G.live) { const m = G.move; box(g, m.x, Y(m.n * BOX), m.w, BOX, m.n, true); label(g, m.x, Y(m.n * BOX), m.w, m.n); }
+}
+
+/* ---------- จบรอบและส่งคะแนน ---------- */
+let queue = parse(store.get('queue'), []), sending = false;
+const saveQueue = () => store.set('queue', JSON.stringify(queue));
+function sync(text, cls = '') { $('sync').textContent = text; $('sync').className = cls; $('retry').hidden = cls !== 'bad'; }
+
+async function over(text = 'กล่องหล่นแล้ว!') {
+  G.live = false;
+  const run = { type: 'score', id: newId(), name: G.name, score: G.score, floors: G.floors, sec: Math.round((performance.now() - G.t0) / 100) / 10 };
+  G.id = run.id;
+  queue.push(run); saveQueue();
+  toast(text, 1400); SOUND.end();
+  $('eWho').textContent = run.name; $('eScore').textContent = run.score;
+  $('eInfo').textContent = `ซ้อนได้ ${run.floors} ชั้น` + (run.floors < CONFIG.ticketFloor ? ` อีก ${CONFIG.ticketFloor - run.floors} ชั้นได้สิทธิ์จับฉลาก` : '');
+  sync('กำลังส่งคะแนน...'); sendQueue();
+  await wait(1500);
+  if (G && G.id === run.id) { show('end'); render(); $('again').focus(); }
+}
+
+async function sendQueue() {
+  if (sending || !queue.length) return;
+  sending = true;
+  try {
+    while (queue.length) {
+      const item = queue[0], before = mine(), old = before && before.name === item.name ? before.game : null;
+      const r = await post(item);
+      queue.shift(); saveQueue();
+      if (!G || G.id !== item.id) continue;
+      if (r.closed && !r.ok) { sync('ปิดรับคะแนนแล้ว รอบนี้ไม่ถูกบันทึก'); continue; }
+      if (!r.ok) { sync(r.error); continue; }
+      const p = r.players.find(x => x.name === item.name);
+      sync(r.odd ? 'คะแนนรอบนี้ผิดปกติ จึงไม่นับ' : p.excluded ? 'ส่งคะแนนแล้ว ชื่อนี้ไม่นับรางวัล'
+        : [p.rank ? `ตอนนี้อยู่อันดับ ${p.rank}` : 'ส่งคะแนนแล้ว', item.floors >= CONFIG.ticketFloor ? (old !== null && p.game > old ? 'ได้เพิ่ม 1 สิทธิ์' : `สิทธิ์จากเกม ${p.game}/${CONFIG.gameMax}`) : ''].filter(Boolean).join(' · '), 'good');
+    }
+  } catch (e) { sync('ส่งคะแนนไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่', 'bad'); }
+  sending = false;
+}
+$('retry').onclick = () => { sync('กำลังส่งคะแนน...'); sendQueue(); };
+$('start').onclick = $('again').onclick = start;
+$('back').onclick = () => { G = null; show('home'); render(); refresh(); };
+
+/* ---------- ส่งรูปสัตว์ ---------- */
+let shot = null, animal = 0, uploading = false;
+const DROP_HTML = $('drop').innerHTML;
+function setShot(data) {
+  shot = data; $('send').disabled = !data;
+  if (!data) return $('drop').innerHTML = DROP_HTML;
+  const img = el('img'); img.src = data; img.alt = 'รูปที่จะส่ง'; $('drop').replaceChildren(img);
+}
+function openPhoto(n) {
+  animal = n; setShot(null); $('pMsg').textContent = ''; $('file').value = '';
+  $('pTitle').textContent = `รูปคู่กับสัตว์ ตัวที่ ${n}`;
+  $('photo').showModal(); $('drop').focus();
+}
+async function takeFile(file) {
+  if (!file || uploading) return;
+  $('pMsg').textContent = '';
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    setShot(c.toDataURL('image/jpeg', .8));
+  } catch (e) { $('pMsg').textContent = 'เปิดรูปนี้ไม่ได้ ลองใช้รูป JPG หรือ PNG'; }
+  URL.revokeObjectURL(url);
+}
+$('choose').onclick = () => $('file').click();
+$('file').onchange = e => takeFile(e.target.files[0]);
+addEventListener('paste', e => {
+  if (!$('photo').open) return;
+  const f = [...e.clipboardData.files].find(x => x.type.startsWith('image/'));
+  f ? takeFile(f) : $('pMsg').textContent = 'ในคลิปบอร์ดยังไม่มีรูป กด Win+Shift+S ครอบภาพก่อน';
+});
+$('send').onclick = async () => {
+  if (!shot || uploading) return;
+  uploading = true; $('send').disabled = $('choose').disabled = true; $('send').textContent = 'กำลังส่งรูป...'; $('pMsg').textContent = '';
+  try {
+    const r = await post({ type: 'photo', name: me, animal, data: shot });
+    if (r.ok) $('photo').close(); else $('pMsg').textContent = r.closed ? 'ปิดรับรูปแล้ว' : r.error;
+  } catch (e) { $('pMsg').textContent = 'ส่งไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วกดส่งอีกครั้ง'; }
+  uploading = false; $('send').disabled = $('choose').disabled = false; $('send').textContent = 'ส่งรูป';
+};
+$('photo').addEventListener('cancel', e => { if (uploading) e.preventDefault(); });
+$('pClose').onclick = () => { if (!uploading) $('photo').close(); };
+
+/* ---------- เริ่มทำงาน ---------- */
+document.querySelectorAll('.tf').forEach(e => e.textContent = CONFIG.ticketFloor);
+$('demo').hidden = !DEMO;
+drawNames(); render(); refresh(); sendQueue();
+setInterval(() => { if (!document.hidden && $('play').hidden && !$('photo').open) { render(); refresh(); } }, 20000);
+</script>
+</body>
+</html>
