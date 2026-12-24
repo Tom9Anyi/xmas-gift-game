@@ -96,6 +96,7 @@ canvas{display:block;width:100%;height:100%}
 .final p{font-size:18px}#sync{min-height:28px;font-weight:600}#sync.good{color:var(--ok)}#sync.bad{color:var(--bad)}
 .stack{display:grid;gap:12px}
 /* ส่งรูป */
+#close{text-wrap:balance}
 dialog{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:18px;padding:20px;background:var(--pine2);color:var(--cream);overflow:auto}
 dialog::backdrop{background:rgba(5,18,15,.8)}
 .drop{display:grid;place-content:center;min-height:220px;margin:14px 0;border:2px dashed var(--mute);border-radius:14px;text-align:center;padding:14px;color:var(--mute)}
@@ -169,8 +170,10 @@ dialog::backdrop{background:rgba(5,18,15,.8)}
   <p>ในรูปต้องเห็นครบ 3 อย่าง: ข้อความ ตัวสัตว์ และอวตาร์ของคุณ</p>
   <div class="drop" id="drop" tabindex="0">บนคอม: กด Win+Shift+S ครอบภาพ<br>แล้วกด Ctrl+V ที่นี่</div>
   <input type="file" id="file" accept="image/*" hidden>
+  <input type="file" id="camera" accept="image/*" capture="environment" hidden>
   <div class="stack">
-    <button class="btn alt" id="choose">ถ่ายรูปหรือเลือกรูป</button>
+    <button class="btn alt" id="cam"></button>
+    <button class="btn alt" id="choose">เลือกรูปจากเครื่อง</button>
     <button class="btn" id="send" disabled>ส่งรูป</button>
     <button class="link" id="pClose">ปิด</button>
   </div>
@@ -556,6 +559,29 @@ $('back').onclick = () => { G = null; show('home'); render(); refresh(); };
 
 /* ---------- ส่งรูปสัตว์ ---------- */
 let shot = null, animal = 0, uploading = false;
+/* มือถือ: เปิดกล้องหลัง / คอม: จับภาพแท็บหรือหน้าต่าง ZEP / ทำไม่ได้ทั้งคู่: ซ่อนปุ่ม */
+const TOUCH = matchMedia('(pointer: coarse)').matches, GRAB = !TOUCH && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+$('cam').hidden = !TOUCH && !GRAB;
+$('cam').textContent = TOUCH ? 'เปิดกล้องถ่ายรูป' : 'จับภาพหน้าจอ ZEP';
+if (TOUCH) $('drop').innerHTML = 'เล่น ZEP บนคอม: เปิดกล้องถ่ายหน้าจอคอมได้เลย<br><br>เล่น ZEP บนมือถือ: แคปหน้าจอไว้แล้วเลือกรูปจากเครื่อง';
+async function grabScreen() {
+  $('pMsg').textContent = '';
+  let stream;
+  try {
+    const opt = { video: true, audio: false, selfBrowserSurface: 'exclude' };
+    if (window.CaptureController && CaptureController.prototype.setFocusBehavior) opt.controller = new CaptureController();
+    stream = await navigator.mediaDevices.getDisplayMedia(opt);
+    try { opt.controller && opt.controller.setFocusBehavior('no-focus-change'); } catch (e) {} // เลือกทั้งจอจะตั้งค่านี้ไม่ได้
+    const v = document.createElement('video'); v.muted = true; v.srcObject = stream; await v.play();
+    await new Promise(r => setTimeout(r, 400)); // รอหน้าต่างเลือกจอหายไปก่อน
+    shrink(v, v.videoWidth, v.videoHeight);
+  } catch (e) {
+    $('pMsg').textContent = e.name === 'NotAllowedError' ? 'ยังไม่ได้จับภาพ กดอีกครั้งแล้วเลือกแท็บหรือหน้าต่าง ZEP หรือใช้ Win+Shift+S แล้ว Ctrl+V' : 'จับภาพไม่ได้ ใช้ Win+Shift+S แล้ว Ctrl+V แทน';
+  }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+}
+$('cam').onclick = () => { if (!uploading) TOUCH ? $('camera').click() : grabScreen(); };
+$('camera').onchange = e => takeFile(e.target.files[0]);
 const DROP_HTML = $('drop').innerHTML;
 function setShot(data) {
   shot = data; $('send').disabled = !data;
@@ -563,9 +589,15 @@ function setShot(data) {
   const img = el('img'); img.src = data; img.alt = 'รูปที่จะส่ง'; $('drop').replaceChildren(img);
 }
 function openPhoto(n) {
-  animal = n; setShot(null); $('pMsg').textContent = ''; $('file').value = '';
+  animal = n; setShot(null); $('pMsg').textContent = ''; $('file').value = $('camera').value = '';
   $('pTitle').textContent = `รูปคู่กับสัตว์ ตัวที่ ${n}`;
   $('photo').showModal(); $('drop').focus();
+}
+function shrink(src, w, h) { // ย่อด้านยาวเหลือ 1280 แล้วเก็บเป็น JPG
+  const k = Math.min(1, 1280 / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+  setShot(c.toDataURL('image/jpeg', .8));
 }
 async function takeFile(file) {
   if (!file || uploading) return;
@@ -573,10 +605,7 @@ async function takeFile(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image(); img.src = url; await img.decode();
-    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-    setShot(c.toDataURL('image/jpeg', .8));
+    shrink(img, img.naturalWidth, img.naturalHeight);
   } catch (e) { $('pMsg').textContent = 'เปิดรูปนี้ไม่ได้ ลองใช้รูป JPG หรือ PNG'; }
   URL.revokeObjectURL(url);
 }
@@ -589,12 +618,12 @@ addEventListener('paste', e => {
 });
 $('send').onclick = async () => {
   if (!shot || uploading) return;
-  uploading = true; $('send').disabled = $('choose').disabled = true; $('send').textContent = 'กำลังส่งรูป...'; $('pMsg').textContent = '';
+  uploading = true; $('send').disabled = $('choose').disabled = $('cam').disabled = true; $('send').textContent = 'กำลังส่งรูป...'; $('pMsg').textContent = '';
   try {
     const r = await post({ type: 'photo', name: me, animal, data: shot });
     if (r.ok) $('photo').close(); else $('pMsg').textContent = r.closed ? 'ปิดรับรูปแล้ว' : r.error;
   } catch (e) { $('pMsg').textContent = 'ส่งไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วกดส่งอีกครั้ง'; }
-  uploading = false; $('send').disabled = $('choose').disabled = false; $('send').textContent = 'ส่งรูป';
+  uploading = false; $('send').disabled = $('choose').disabled = $('cam').disabled = false; $('send').textContent = 'ส่งรูป';
 };
 $('photo').addEventListener('cancel', e => { if (uploading) e.preventDefault(); });
 $('pClose').onclick = () => { if (!uploading) $('photo').close(); };
